@@ -1,0 +1,13 @@
+# Servidor del API
+fastapi==0.168.1
+uvicorn[standard]==0.57.0
+pydantic==2.14.4
+tzdata==2026.6  # zona horaria America/Guatemala (Windows no la trae)
+
+# Necesarias para cargar el modelo: deben coincidir con las del
+# entrenamiento (Predict_Future_Sales) para que joblib lo pueda leer
+numpy==2.4.6
+pandas==3.1.1
+scikit-learn==1.9.1
+feature-engine==1.9.4
+joblib==1.6.0
