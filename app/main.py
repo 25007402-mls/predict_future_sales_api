@@ -8,7 +8,7 @@ from contextlib import asynccontextmanager  # inicio y cierre del API
 
 from fastapi import FastAPI  # framework del API
 
-from app.api.routes import health
+from app.api.routes import health, predict
 from app.core.config import APP_DESCRIPTION, APP_TITLE, APP_VERSION
 from app.core.logs import logger
 from app.services.model import cargar_modelo
@@ -33,3 +33,4 @@ app = FastAPI(
 
 # Registro de las rutas de cada archivo de app/api/routes
 app.include_router(health.router)
+app.include_router(predict.router)
