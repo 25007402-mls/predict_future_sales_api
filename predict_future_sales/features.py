@@ -4,7 +4,8 @@ Copia del módulo ``predict_future_sales.features`` del repositorio de
 entrenamiento (Proyectos #1 y #2). El archivo ``full_pipeline_mar.pkl`` guarda
 objetos de estas clases, así que para cargarlo Python necesita encontrarlas
 en la misma ruta de importación. La lógica es idéntica a la original; solo se
-reacomodaron las líneas a un máximo de 79 caracteres (PEP 8).
+reacomodaron las líneas a 79 caracteres y se agregaron tipos y docstrings
+(PEP 8 y estilo Google).
 """
 
 import numpy as np  # cálculos numéricos con arreglos
@@ -13,6 +14,9 @@ from sklearn.base import (  # clases base de los operadores de sklearn
     BaseEstimator,
     TransformerMixin,
 )
+
+# Tabla de entrada del pipeline (shop_id, item_id, date_block_num, ...)
+Tabla = pd.DataFrame
 
 
 class Mapper(BaseEstimator, TransformerMixin):
@@ -26,19 +30,23 @@ class Mapper(BaseEstimator, TransformerMixin):
             que no está en el mapa queda vacío (NaN).
     """
 
-    def __init__(self, origen, destino, mapa, conservar=False):
+    def __init__(
+        self, origen: str, destino: str, mapa: dict, conservar: bool = False
+    ) -> None:
+        """Guarda los parámetros (sklearn exige no transformarlos aquí)."""
         self.origen = origen
         self.destino = destino
         self.mapa = mapa
         self.conservar = conservar
 
-    def fit(self, X, y=None):
+    def fit(self, X: Tabla, y: object = None) -> "Mapper":
+        """No aprende nada: el mapa ya está definido."""
         # Marca de sklearn: el operador ya está ajustado
         self.n_features_in_ = X.shape[1]
-        # El mapa ya está definido: no aprende nada de los datos
         return self
 
-    def transform(self, X):
+    def transform(self, X: Tabla) -> Tabla:
+        """Devuelve una copia de X con la columna destino."""
         X = X.copy()  # no se modifica la tabla original
         # Busca cada valor en el diccionario
         nuevo = X[self.origen].map(self.mapa)
@@ -66,8 +74,15 @@ class CaracteristicasHistoricas(BaseEstimator, TransformerMixin):
         target_clip: Rango del target para calcular los promedios.
     """
 
-    def __init__(self, historial, mapa_categoria, lags, item_mean_lags,
-                 target_clip):
+    def __init__(
+        self,
+        historial: Tabla,
+        mapa_categoria: dict,
+        lags: list[int],
+        item_mean_lags: list[int],
+        target_clip: list[int],
+    ) -> None:
+        """Guarda los parámetros (sklearn exige no transformarlos aquí)."""
         self.historial = historial
         self.mapa_categoria = mapa_categoria
         self.lags = lags
@@ -75,7 +90,7 @@ class CaracteristicasHistoricas(BaseEstimator, TransformerMixin):
         self.target_clip = target_clip
 
     # ------------------------------------------ tablas de consulta
-    def _preparar(self):
+    def _preparar(self) -> None:
         """Convierte el historial en matrices (mes, tienda, producto)."""
         h = self.historial
         # Índices enteros de mes, tienda y producto
@@ -115,8 +130,8 @@ class CaracteristicasHistoricas(BaseEstimator, TransformerMixin):
             1,
         )
 
-        def suma(forma, indices):
-            # Suma de unidades recortadas por segmento
+        def suma(forma: tuple, indices: tuple) -> np.ndarray:
+            """Suma de unidades recortadas por segmento."""
             total = np.zeros(forma)
             np.add.at(total, indices, recortada)
             return total
@@ -168,14 +183,18 @@ class CaracteristicasHistoricas(BaseEstimator, TransformerMixin):
             "2013-01", periods=n_mes + 120, freq="M"
         ).days_in_month.to_numpy()
 
-    def fit(self, X, y=None):
+    def fit(
+        self, X: Tabla, y: object = None
+    ) -> "CaracteristicasHistoricas":
+        """Arma las matrices de consulta a partir del historial."""
         # Marca de sklearn: el operador ya está ajustado
         self.n_features_in_ = X.shape[1]
         # Matrices de consulta a partir del historial
         self._preparar()
         return self
 
-    def __getstate__(self):
+    def __getstate__(self) -> dict:
+        """Estado que se guarda en el .pkl (sin las matrices)."""
         # Al guardar el .pkl se omiten las matrices (pesan mucho): se
         # reconstruyen desde el historial
         return {
@@ -185,7 +204,8 @@ class CaracteristicasHistoricas(BaseEstimator, TransformerMixin):
         }
 
     # ------------------------------------------ creación de variables
-    def transform(self, X):
+    def transform(self, X: Tabla) -> Tabla:
+        """Agrega lags, promedios, precio, novedad y calendario."""
         if not hasattr(self, "_cantidad"):  # recién cargado desde el .pkl
             self._preparar()
         X = X.copy()  # no se modifica la tabla original
@@ -194,9 +214,9 @@ class CaracteristicasHistoricas(BaseEstimator, TransformerMixin):
         # Mes que se predice
         t = X["date_block_num"].to_numpy().astype("int64")
 
-        def posicion(columna, n):
-            # Posición de cada valor; los desconocidos o vacíos van a la
-            # última posición reservada
+        def posicion(columna: str, n: int) -> np.ndarray:
+            """Posición de cada valor; desconocidos o vacíos van a la
+            última posición reservada."""
             v = X[columna].fillna(n - 1).to_numpy().astype("int64")
             return np.where((v >= 0) & (v < n), v, n - 1)
 
@@ -204,9 +224,11 @@ class CaracteristicasHistoricas(BaseEstimator, TransformerMixin):
         i = posicion("item_id", n_item)
         c = posicion("item_category_id", n_cat)
 
-        def leer(matriz, k, *indices):
-            # Valor de la matriz k meses antes de t; vacío (NaN) si ese mes
-            # no está en el historial
+        def leer(
+            matriz: np.ndarray, k: int, *indices: np.ndarray
+        ) -> np.ndarray:
+            """Valor de la matriz k meses antes de t; vacío (NaN) si ese
+            mes no está en el historial."""
             existe = (t - k >= 0) & (t - k < n_mes)
             valores = np.full(len(t), np.nan, dtype="float32")
             valores[existe] = matriz[
