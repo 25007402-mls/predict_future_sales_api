@@ -125,3 +125,15 @@ predict_future_sales_api/
 ├── models/full_pipeline_mar.pkl
 └── requirements.txt
 ```
+
+## Flujo de trabajo con git
+
+Cada etapa se desarrolló en su propia rama, creada a partir de la
+anterior, y se revisó con un Pull Request hacia `main`:
+
+`feature/health` → `feature/predict-one-row` → `feature/predict-multiple-rows` → `feature/ajustes-auditoria`
+
+Al terminar y auditar el proyecto, la última rama se unió a `main`
+(merge). Así `main` tiene la **versión final y probada**, que es la que ve
+cualquiera que abra el repositorio o lo clone, y las ramas y los Pull
+Requests se conservan como historial de cada etapa.
