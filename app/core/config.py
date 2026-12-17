@@ -29,6 +29,9 @@ MES_A_PREDECIR = 34
 # hasta el mes a predecir. Fuera de él se predice pero se advierte.
 RANGO_MESES = (0, MES_A_PREDECIR)
 
+# Límites de filas por solicitud en /predict_multiple_rows
+MIN_FILAS, MAX_FILAS = 1, 1000
+
 # Rango esperado de la predicción: el target se recortó a 0-20 al entrenar
 RANGO_PREDICCION = (0.0, 20.0)
 

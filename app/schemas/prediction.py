@@ -52,3 +52,33 @@ class PrediccionResponse(BaseModel):
         description="Fecha y hora de la solicitud (hora de Guatemala)",
         examples=["2026-12-04 20:10:36"],
     )
+
+
+class ResultadoFila(BaseModel):
+    """Resultado de un par en POST /predict_multiple_rows."""
+
+    uuid: str = Field(
+        description="Identificador único de esta fila",
+        examples=["d52a0ebc-db86-4a21-85a2-a0028d111b5d"],
+    )
+    item_cnt_month: float | None = Field(
+        description="Unidades estimadas; null si la fila tuvo error",
+        examples=[0.43],
+    )
+    timestamp: str = Field(
+        description="Fecha y hora de la solicitud (igual para todo el lote)",
+        examples=["2026-12-04 20:10:36"],
+    )
+    error: str | None = Field(
+        description="null si salió bien; si no, el motivo del fallo",
+        examples=[None],
+    )
+
+
+# Ejemplo de lote para /docs: tres filas de test.csv y una con error
+EJEMPLO_LOTE = [
+    EJEMPLO_FILA,
+    {"shop_id": 5, "item_id": 5320, "date_block_num": 34},
+    {"shop_id": 31, "item_id": 20949, "date_block_num": 34},
+    {"shop_id": "abc", "item_id": 5037, "date_block_num": 34},
+]
